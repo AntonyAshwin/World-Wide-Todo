@@ -4,6 +4,7 @@ import { icons } from '../js/icons.js';
 import { state } from '../js/state.js';
 
 const PERIOD_LABELS = { '1w': '1 Week', '2w': '2 Weeks', '3w': '3 Weeks', '1m': '1 Month' };
+const APP_VERSION = '1.1.0';
 
 export function render(container) {
   let friendships = [];
@@ -46,6 +47,7 @@ export function render(container) {
         ? `<div class="card" style="padding:0 16px" id="friend-list">${accepted.map(friendHTML).join('')}</div>`
         : `<div class="empty"><div class="empty-icon">👥</div><div class="empty-text">No friends yet</div><div class="empty-sub">Add friends by username</div></div>`}
       <div style="height:24px"></div>
+      <div style="text-align:center;padding:0 16px 16px;color:var(--text3);font-size:12px">v${APP_VERSION}</div>
     `;
 
     container.querySelector('#add-friend-btn').addEventListener('click', addFriend);
