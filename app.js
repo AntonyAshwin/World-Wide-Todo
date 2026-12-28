@@ -45,6 +45,7 @@ async function syncOfflineQueue() {
       const data = await api.tasks.today();
       localStorage.setItem(TODAY_CACHE_KEY, JSON.stringify(data));
     } catch (e) {}
+    window.dispatchEvent(new CustomEvent('tb:synced'));
   }
 }
 

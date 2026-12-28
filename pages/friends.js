@@ -4,7 +4,7 @@ import { icons } from '../js/icons.js';
 import { state } from '../js/state.js';
 
 const PERIOD_LABELS = { '1w': '1 Week', '2w': '2 Weeks', '3w': '3 Weeks', '1m': '1 Month' };
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 
 export function render(container) {
   let friendships = [];

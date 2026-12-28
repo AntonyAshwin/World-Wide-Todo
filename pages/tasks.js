@@ -9,6 +9,21 @@ export function render(container) {
   let tasks = [];
   let todayStr = '';
   let totalPossible = 0;
+  let syncedHandler = null;
+
+  async function fetchFresh() {
+    try {
+      const data = await api.tasks.today();
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+      tasks = data.tasks;
+      todayStr = data.date;
+      renderPage();
+    } catch (e) {
+      if (!tasks.length) {
+        container.innerHTML = `<div class="empty"><div class="empty-icon">${icons.alertTriangle()}</div><div class="empty-text">${e.message}</div></div>`;
+      }
+    }
+  }
 
   async function load() {
     const cached = localStorage.getItem(CACHE_KEY);
@@ -25,17 +40,16 @@ export function render(container) {
       container.innerHTML = loadingHTML();
     }
 
-    try {
-      const data = await api.tasks.today();
-      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-      tasks = data.tasks;
-      todayStr = data.date;
-      renderPage();
-    } catch (e) {
-      if (!tasks.length) {
-        container.innerHTML = `<div class="empty"><div class="empty-icon">${icons.alertTriangle()}</div><div class="empty-text">${e.message}</div></div>`;
-      }
+    // If offline queue has pending syncs, don't race against them —
+    // wait for sync to finish and dispatch 'tb:synced', then fetch.
+    const hasQueue = JSON.parse(localStorage.getItem('tb_sync_queue') || '[]').length > 0;
+    if (hasQueue) {
+      syncedHandler = () => fetchFresh();
+      window.addEventListener('tb:synced', syncedHandler, { once: true });
+      return;
     }
+
+    fetchFresh();
   }
 
   function renderPage() {
@@ -225,6 +239,9 @@ export function render(container) {
   }
 
   load();
+  return () => {
+    if (syncedHandler) window.removeEventListener('tb:synced', syncedHandler);
+  };
 }
 
 function loadingHTML() {
