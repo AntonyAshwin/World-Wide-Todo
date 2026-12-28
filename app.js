@@ -4,6 +4,12 @@ import { navigate, initRouter, renderCurrentPage } from './js/router.js';
 
 const TOKEN_KEY = 'tb_token';
 const USER_KEY = 'tb_user';
+const QUEUE_KEY = 'tb_sync_queue';
+const TODAY_CACHE_KEY = 'tb_today_cache';
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 
 const NAV = [
   { path: '/friends', icon: iconFriends(), label: 'Friends' },
@@ -20,6 +26,27 @@ function iconManage() { return `<svg viewBox="0 0 24 24" fill="none" stroke="cur
 function iconFriends() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`; }
 function iconScore() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`; }
 function iconBell() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>`; }
+
+async function syncOfflineQueue() {
+  const queue = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+  if (!queue.length) return;
+  const remaining = [];
+  for (const item of queue) {
+    try {
+      await api.tasks.complete(item.taskId);
+    } catch (e) {
+      if (e instanceof TypeError) remaining.push(item); // still offline
+      // server error (task deleted) → drop silently
+    }
+  }
+  localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+  if (remaining.length < queue.length) {
+    try {
+      const data = await api.tasks.today();
+      localStorage.setItem(TODAY_CACHE_KEY, JSON.stringify(data));
+    } catch (e) {}
+  }
+}
 
 export function showToast(msg, duration = 2200) {
   const existing = document.querySelector('.toast');
@@ -96,6 +123,8 @@ export function handleLoginSuccess(token, user) {
   navigate('/tasks');
   updateNavActive('/tasks');
   pollNotifications();
+  syncOfflineQueue();
+  window.addEventListener('online', syncOfflineQueue);
 }
 
 async function init() {
@@ -110,6 +139,8 @@ async function init() {
     navigate(dest);
     updateNavActive(dest);
     pollNotifications();
+    syncOfflineQueue();
+    window.addEventListener('online', syncOfflineQueue);
 
     api.auth.me().then(data => {
       localStorage.setItem(USER_KEY, JSON.stringify(data.user));
@@ -137,6 +168,8 @@ async function init() {
       navigate(dest);
       updateNavActive(dest);
       pollNotifications();
+      syncOfflineQueue();
+      window.addEventListener('online', syncOfflineQueue);
       return;
     } catch (e) {
       localStorage.removeItem(TOKEN_KEY);

@@ -172,12 +172,13 @@ export function render(container) {
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
 
-    // Optimistic update — flip immediately
     const wasCompleted = task.completedToday;
     task.completedToday = !wasCompleted;
     task.completedPoints = task.completedToday ? task.points : 0;
     updateProgressBar();
     renderTaskList();
+    // Save optimistic state immediately so it survives an offline app close
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ tasks, date: todayStr }));
 
     try {
       const result = await api.tasks.complete(taskId);
@@ -187,11 +188,20 @@ export function render(container) {
       renderTaskList();
       localStorage.setItem(CACHE_KEY, JSON.stringify({ tasks, date: todayStr }));
     } catch (e) {
-      task.completedToday = wasCompleted;
-      task.completedPoints = wasCompleted ? task.points : 0;
-      updateProgressBar();
-      renderTaskList();
-      showToast(e.message);
+      if (e instanceof TypeError) {
+        // Network error — keep optimistic state, queue for background sync
+        const q = JSON.parse(localStorage.getItem('tb_sync_queue') || '[]');
+        q.push({ taskId, timestamp: Date.now() });
+        localStorage.setItem('tb_sync_queue', JSON.stringify(q));
+      } else {
+        // Server rejected — roll back
+        task.completedToday = wasCompleted;
+        task.completedPoints = wasCompleted ? task.points : 0;
+        updateProgressBar();
+        renderTaskList();
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ tasks, date: todayStr }));
+        showToast(e.message);
+      }
     }
   }
 
