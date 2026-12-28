@@ -145,7 +145,8 @@ async function init() {
     api.auth.me().then(data => {
       localStorage.setItem(USER_KEY, JSON.stringify(data.user));
       setState({ user: data.user });
-    }).catch(() => {
+    }).catch(e => {
+      if (e instanceof TypeError) return; // offline — stay logged in
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
       setToken(null);
