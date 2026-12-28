@@ -3,6 +3,7 @@ import { showToast } from '../app.js';
 import { icons } from '../js/icons.js';
 
 const DAYS = ['S','M','T','W','T','F','S'];
+const CACHE_KEY = 'tb_today_cache';
 
 export function render(container) {
   let tasks = [];
@@ -10,14 +11,30 @@ export function render(container) {
   let totalPossible = 0;
 
   async function load() {
-    container.innerHTML = loadingHTML();
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) {
+      try {
+        const { tasks: ct, date } = JSON.parse(cached);
+        tasks = ct;
+        todayStr = date;
+        renderPage();
+      } catch (e) {
+        container.innerHTML = loadingHTML();
+      }
+    } else {
+      container.innerHTML = loadingHTML();
+    }
+
     try {
       const data = await api.tasks.today();
+      localStorage.setItem(CACHE_KEY, JSON.stringify(data));
       tasks = data.tasks;
       todayStr = data.date;
       renderPage();
     } catch (e) {
-      container.innerHTML = `<div class="empty"><div class="empty-icon">${icons.alertTriangle()}</div><div class="empty-text">${e.message}</div></div>`;
+      if (!tasks.length) {
+        container.innerHTML = `<div class="empty"><div class="empty-icon">${icons.alertTriangle()}</div><div class="empty-text">${e.message}</div></div>`;
+      }
     }
   }
 
@@ -108,6 +125,7 @@ export function render(container) {
         const data = await api.tasks.today();
         tasks = data.tasks;
         todayStr = data.date;
+        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
         renderPage();
         showToast('Task created');
       } catch (e) {
@@ -163,13 +181,12 @@ export function render(container) {
 
     try {
       const result = await api.tasks.complete(taskId);
-      // Reconcile with server values (points may differ if task was edited)
       task.completedToday = result.completed;
       task.completedPoints = result.completed ? result.points : 0;
       updateProgressBar();
       renderTaskList();
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ tasks, date: todayStr }));
     } catch (e) {
-      // Roll back
       task.completedToday = wasCompleted;
       task.completedPoints = wasCompleted ? task.points : 0;
       updateProgressBar();

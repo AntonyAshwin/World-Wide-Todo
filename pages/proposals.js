@@ -40,7 +40,8 @@ export function render(container) {
         ` : (!pendingApprovals.length ? `<div class="empty"><div class="empty-icon">${icons.bell()}</div><div class="empty-text">No activity yet</div></div>` : '')}
 
         <div style="height:24px"></div>
-        <div style="padding:0 16px 8px">
+        <div style="padding:0 16px 8px;display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-outline btn-full" id="update-app-btn">Update App</button>
           <button class="btn btn-outline btn-full" id="signout-btn" style="color:var(--danger);border-color:var(--danger)">Sign Out</button>
         </div>
       </div>
@@ -51,6 +52,14 @@ export function render(container) {
     container.querySelectorAll('[data-reject-task]').forEach(btn =>
       btn.addEventListener('click', () => respondApproval(btn.dataset.rejectTask, false)));
     container.querySelector('#signout-btn').addEventListener('click', logout);
+    container.querySelector('#update-app-btn').addEventListener('click', () => {
+      localStorage.removeItem('tb_today_cache');
+      if ('caches' in window) {
+        caches.keys().then(names => Promise.all(names.map(n => caches.delete(n)))).finally(() => location.reload());
+      } else {
+        location.reload();
+      }
+    });
   }
 
   function approvalHTML(a) {

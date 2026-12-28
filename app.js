@@ -100,11 +100,37 @@ export function handleLoginSuccess(token, user) {
 
 async function init() {
   const token = localStorage.getItem(TOKEN_KEY);
+  const cachedUserRaw = localStorage.getItem(USER_KEY);
+
+  if (token && cachedUserRaw) {
+    setToken(token);
+    setState({ user: JSON.parse(cachedUserRaw) });
+    buildShell();
+    const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/tasks';
+    navigate(dest);
+    updateNavActive(dest);
+    pollNotifications();
+
+    api.auth.me().then(data => {
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+      setState({ user: data.user });
+    }).catch(() => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setToken(null);
+      setState({ user: null });
+      document.getElementById('app').innerHTML = '<div id="page-root"></div>';
+      initRouter();
+      navigate('/');
+    });
+    return;
+  }
 
   if (token) {
     try {
       setToken(token);
       const data = await api.auth.me();
+      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
       setState({ user: data.user });
       buildShell();
       const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/tasks';
@@ -119,7 +145,6 @@ async function init() {
     }
   }
 
-  // Not authenticated — auth page
   document.getElementById('app').innerHTML = '<div id="page-root"></div>';
   initRouter();
   navigate('/');
