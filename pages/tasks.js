@@ -105,7 +105,7 @@ export function render(container) {
         <div class="modal-body">
           <div class="form-group">
             <label class="form-label">Task Name</label>
-            <input class="form-input" id="task-name" type="text" placeholder="e.g. Morning run" autofocus>
+            <input class="form-input" id="task-name" type="text" placeholder="e.g. Morning run">
           </div>
           <div class="form-group">
             <label class="form-label">Points (1–1000, default 1)</label>
@@ -117,6 +117,9 @@ export function render(container) {
       </div>
     `;
     document.body.appendChild(modal);
+    // Focus synchronously within the tap gesture so mobile browsers (iOS Safari) open the keyboard;
+    // `autofocus` is ignored on dynamically inserted elements
+    modal.querySelector('#task-name').focus({ preventScroll: true });
     modal.querySelector('#close-modal').addEventListener('click', () => modal.remove());
     modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
 
