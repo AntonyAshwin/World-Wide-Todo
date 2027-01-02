@@ -254,6 +254,9 @@ export function render(container) {
 
     document.body.appendChild(modal);
 
+    // Focus synchronously within the tap gesture so mobile browsers (iOS Safari) open the keyboard
+    if (!isEdit) modal.querySelector('#task-name').focus({ preventScroll: true });
+
     modal.querySelectorAll('.day-btn[data-day]').forEach(btn => {
       btn.addEventListener('click', () => {
         const d = parseInt(btn.dataset.day);
