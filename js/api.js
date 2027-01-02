@@ -40,6 +40,8 @@ export const api = {
     requestApproval: (id, data) => request('POST', `/tasks/${id}/request-approval`, data),
     approveRespond: (approvalId, accept) => request('PUT', `/tasks/${approvalId}/approve`, { accept }),
     pendingApprovals: () => request('GET', '/tasks/approvals'),
+    calendar: (month) => request('GET', `/tasks/calendar?month=${month}`),
+    history: (date) => request('GET', `/tasks/history?date=${date}`),
   },
   goals: {
     list: () => request('GET', '/goals'),

@@ -23,6 +23,15 @@ function taskAppearsToday(task) {
   return task.createdAt.split('T')[0] === today();
 }
 
+function taskAppearsOnDate(task, dateStr) {
+  const createdDate = task.createdAt.split('T')[0];
+  if (task.days && task.days.length > 0) {
+    const dow = new Date(dateStr + 'T00:00:00').getDay();
+    return task.days.includes(dow) && createdDate <= dateStr;
+  }
+  return createdDate === dateStr;
+}
+
 // Cancels a pending approval: marks it 'cancelled', deletes the individual pending-approval key.
 // Called on edit or delete when task.approvalStatus === 'pending'.
 async function cancelPendingApproval(task, aStore) {
@@ -94,7 +103,7 @@ async function applyApprovedPoints(task, newPoints, pStore, cStore) {
   }));
 }
 
-export { cancelPendingApproval, removeApprovedPoints, applyApprovedPoints, taskAppearsToday };
+export { cancelPendingApproval, removeApprovedPoints, applyApprovedPoints, taskAppearsToday, taskAppearsOnDate };
 
 export default async (req, context) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders() });
@@ -138,6 +147,56 @@ export default async (req, context) => {
       return { ...a, ownerUsername: owner?.username || null };
     }));
     return ok({ approvals });
+  }
+
+  // GET /api/tasks/calendar?month=YYYY-MM
+  if (method === 'GET' && id === 'calendar') {
+    const url = new URL(req.url);
+    const month = url.searchParams.get('month');
+    if (!month || !/^\d{4}-\d{2}$/.test(month)) return err('month required (YYYY-MM)');
+    const [yearStr, monStr] = month.split('-');
+    const year = parseInt(yearStr);
+    const mon = parseInt(monStr);
+    const daysInMonth = new Date(year, mon, 0).getDate();
+    const ids = await getUserTaskIds(userId);
+    const tasks = ids.length
+      ? (await Promise.all(ids.map(tid => tStore.get(`task:${tid}`, { type: 'json' })))).filter(Boolean)
+      : [];
+    const completionSets = {};
+    await Promise.all(tasks.map(async t => {
+      const list = await cStore.get(`task_completions:${t.id}`, { type: 'json' }) || [];
+      completionSets[t.id] = new Set(list.map(e => e.date));
+    }));
+    const days = {};
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${yearStr}-${monStr}-${String(d).padStart(2, '0')}`;
+      let scheduled = 0, completed = 0;
+      for (const task of tasks) {
+        if (taskAppearsOnDate(task, dateStr)) {
+          scheduled++;
+          if (completionSets[task.id].has(dateStr)) completed++;
+        }
+      }
+      if (scheduled > 0) days[dateStr] = { scheduled, completed };
+    }
+    return ok({ month, days });
+  }
+
+  // GET /api/tasks/history?date=YYYY-MM-DD
+  if (method === 'GET' && id === 'history') {
+    const url = new URL(req.url);
+    const dateStr = url.searchParams.get('date');
+    if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return err('date required (YYYY-MM-DD)');
+    const ids = await getUserTaskIds(userId);
+    const tasks = ids.length
+      ? (await Promise.all(ids.map(tid => tStore.get(`task:${tid}`, { type: 'json' })))).filter(Boolean)
+      : [];
+    const dayTasks = tasks.filter(t => taskAppearsOnDate(t, dateStr));
+    const withCompletion = await Promise.all(dayTasks.map(async t => {
+      const comp = await cStore.get(`completion:${userId}:${dateStr}:${t.id}`, { type: 'json' });
+      return { ...t, completedOnDate: !!comp, completedPoints: comp ? comp.points : 0 };
+    }));
+    return ok({ tasks: withCompletion, date: dateStr });
   }
 
   // GET /api/tasks

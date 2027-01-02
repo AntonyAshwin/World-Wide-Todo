@@ -14,14 +14,14 @@ if ('serviceWorker' in navigator) {
 const NAV = [
   { path: '/friends', icon: iconFriends(), label: 'Friends' },
   { path: '/manage', icon: iconManage(), label: 'Tasks' },
-  { path: '/tasks', icon: iconToday(), label: 'Today' },
+  { path: '/calendar', icon: iconCalendar(), label: 'Calendar' },
   { path: '/scoreboard', icon: iconScore(), label: 'Score' },
   { path: '/proposals', icon: iconBell(), label: 'Activity', badge: true },
 ];
 
 const VALID_PATHS = NAV.map(n => n.path);
 
-function iconToday() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg>`; }
+function iconCalendar() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><circle cx="12" cy="16" r="1" fill="currentColor"/></svg>`; }
 function iconManage() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>`; }
 function iconFriends() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`; }
 function iconScore() { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>`; }
@@ -121,8 +121,8 @@ export function handleLoginSuccess(token, user) {
   setToken(token);
   setState({ user });
   buildShell();
-  navigate('/tasks');
-  updateNavActive('/tasks');
+  navigate('/calendar');
+  updateNavActive('/calendar');
   pollNotifications();
   syncOfflineQueue();
   window.addEventListener('online', syncOfflineQueue);
@@ -136,7 +136,7 @@ async function init() {
     setToken(token);
     setState({ user: JSON.parse(cachedUserRaw) });
     buildShell();
-    const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/tasks';
+    const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/calendar';
     navigate(dest);
     updateNavActive(dest);
     pollNotifications();
@@ -166,7 +166,7 @@ async function init() {
       localStorage.setItem(USER_KEY, JSON.stringify(data.user));
       setState({ user: data.user });
       buildShell();
-      const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/tasks';
+      const dest = VALID_PATHS.includes(location.pathname) ? location.pathname : '/calendar';
       navigate(dest);
       updateNavActive(dest);
       pollNotifications();

@@ -2,7 +2,7 @@ import { icons } from './icons.js';
 
 const routes = {
   '/': () => import('../pages/auth.js'),
-  '/tasks': () => import('../pages/tasks.js'),
+  '/calendar': () => import('../pages/calendar.js'),
   '/manage': () => import('../pages/manage.js'),
   '/friends': () => import('../pages/friends.js'),
   '/scoreboard': () => import('../pages/scoreboard.js'),
